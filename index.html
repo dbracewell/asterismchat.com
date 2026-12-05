@@ -1,0 +1,1511 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asterism: a self-hosted AI assistant for learning</title>
+    <meta
+      name="description"
+      content="Asterism is an open-source, self-hosted AI assistant for learning. Schools, classes and teams connect the models they choose and get a chat workspace that helps people learn rather than just hand them answers."
+    />
+    <link rel="canonical" href="https://asterismchat.com/" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1424" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://asterismchat.com/" />
+    <meta property="og:title" content="Asterism: a self-hosted AI assistant for learning" />
+    <meta
+      property="og:description"
+      content="Open source and self-hosted. Learning modes, study tools, classes and the models you choose."
+    />
+    <meta property="og:image" content="https://asterismchat.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Asterism: Where will your curiosity lead you today?" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script>
+      // Apply the saved theme before first paint, so the page never flashes the other one.
+      (function () {
+        try {
+          var saved = localStorage.getItem("asterism-site-theme");
+          if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+        } catch (e) {}
+      })();
+    </script>
+
+    <style>
+      /* Fonts: Schibsted Grotesk and JetBrains Mono, SIL Open Font License (assets/fonts). */
+      @font-face {
+        font-family: "Schibsted Grotesk";
+        src: url("assets/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+        font-weight: 400 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+        font-weight: 400 500;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      /* Atlas (light) */
+      :root {
+        --background: #f5f7fb;
+        --foreground: #1b2340;
+        --card: #ffffff;
+        --primary: #3b5bdb;
+        --primary-foreground: #ffffff;
+        --secondary: #e9edf6;
+        --muted: #edf0f7;
+        --muted-foreground: #535d79;
+        --accent: #e4e9f5;
+        --border: #b9c3da;
+        --ring: #3b5bdb;
+        --sidebar: #eef1f8;
+        --chart-3: #6f87e6;
+        --chart-5: #9aabd6;
+        --code-bg: #1b2340;
+        --code-fg: #f5f7fb;
+        --shot-filter: none;
+        --shadow: 0 1px 2px rgb(27 35 64 / 0.06), 0 12px 32px -12px rgb(27 35 64 / 0.18);
+        --radius: 0.45rem;
+        color-scheme: light;
+      }
+
+      /* Night Atlas (dark) */
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --background: #0e1424;
+          --foreground: #dce3f5;
+          --card: #131a2e;
+          --primary: #8fa8ff;
+          --primary-foreground: #0e1424;
+          --secondary: #1e2742;
+          --muted: #1a2239;
+          --muted-foreground: #9aa6c4;
+          --accent: #222c4a;
+          --border: #2c3757;
+          --ring: #8fa8ff;
+          --sidebar: #0b101d;
+          --chart-3: #5c77e0;
+          --chart-5: #46557f;
+          --code-bg: #0b101d;
+          --code-fg: #dce3f5;
+          --shot-filter: brightness(0.92);
+          --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --background: #0e1424;
+        --foreground: #dce3f5;
+        --card: #131a2e;
+        --primary: #8fa8ff;
+        --primary-foreground: #0e1424;
+        --secondary: #1e2742;
+        --muted: #1a2239;
+        --muted-foreground: #9aa6c4;
+        --accent: #222c4a;
+        --border: #2c3757;
+        --ring: #8fa8ff;
+        --sidebar: #0b101d;
+        --chart-3: #5c77e0;
+        --chart-5: #46557f;
+        --code-bg: #0b101d;
+        --code-fg: #dce3f5;
+        --shot-filter: brightness(0.92);
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+        color-scheme: dark;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5rem;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+        font-size: 1.0625rem;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      a {
+        color: var(--primary);
+        text-underline-offset: 0.2em;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      code,
+      pre {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.6em;
+        font-weight: 650;
+      }
+      h1 {
+        font-size: clamp(2.4rem, 5.5vw, 4rem);
+        font-weight: 700;
+      }
+      h2 {
+        font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+      }
+      h3 {
+        font-size: 1.2rem;
+      }
+      p {
+        margin: 0 0 1em;
+      }
+
+      .wrap {
+        width: min(1160px, 100% - 2.5rem);
+        margin-inline: auto;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 0.5rem;
+        background: var(--card);
+        padding: 0.5rem 1rem;
+        z-index: 100;
+      }
+      .skip:focus {
+        left: 0.5rem;
+      }
+      .eyebrow {
+        display: inline-block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--primary);
+        margin-bottom: 0.9rem;
+      }
+      .lede {
+        font-size: 1.2rem;
+        color: var(--muted-foreground);
+        max-width: 40rem;
+      }
+
+      /* Header */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: color-mix(in srgb, var(--background) 85%, transparent);
+        backdrop-filter: saturate(1.4) blur(10px);
+        border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+      }
+      .site-header .wrap {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        height: 4rem;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: var(--foreground);
+        text-decoration: none;
+        font-weight: 650;
+        font-size: 1.2rem;
+        letter-spacing: -0.01em;
+      }
+      .brand svg {
+        width: 2.6rem;
+        height: auto;
+        color: var(--foreground);
+      }
+      .nav {
+        display: flex;
+        gap: 1.4rem;
+        margin-left: auto;
+      }
+      .nav a {
+        color: var(--muted-foreground);
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 500;
+      }
+      .nav a:hover {
+        color: var(--foreground);
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--foreground);
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .icon-btn:hover {
+        background: var(--accent);
+      }
+      .icon-btn svg {
+        width: 1.15rem;
+        height: 1.15rem;
+      }
+      .theme-dark-icon {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .theme-dark-icon {
+          display: block;
+        }
+        :root:not([data-theme="light"]) .theme-light-icon {
+          display: none;
+        }
+      }
+      :root[data-theme="dark"] .theme-dark-icon {
+        display: block;
+      }
+      :root[data-theme="dark"] .theme-light-icon {
+        display: none;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 1.2rem;
+        border-radius: var(--radius);
+        font-weight: 600;
+        font-size: 1rem;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition:
+          background 0.15s,
+          transform 0.15s;
+      }
+      .btn svg {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn-primary:hover {
+        background: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+      }
+      .btn-secondary {
+        background: var(--card);
+        color: var(--foreground);
+        border-color: var(--border);
+      }
+      .btn-secondary:hover {
+        background: var(--accent);
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      /* Hero */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(3.5rem, 8vw, 6.5rem) 0 0;
+      }
+      .hero-sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        color: var(--chart-5);
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .hero-inner {
+        position: relative;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .hero-mark {
+        width: 5.5rem;
+        height: auto;
+        color: var(--primary);
+        margin-bottom: 1.2rem;
+      }
+      .hero h1 {
+        max-width: 16ch;
+      }
+      .hero .lede {
+        margin-inline: auto;
+        margin-bottom: 2rem;
+      }
+      .hero .btn-row {
+        justify-content: center;
+      }
+      .hero-note {
+        margin-top: 1rem;
+        font-size: 0.9rem;
+        color: var(--muted-foreground);
+      }
+      .hero-shot {
+        position: relative;
+        margin-top: clamp(2.5rem, 6vw, 4rem);
+        margin-bottom: -1px;
+      }
+
+      /* Screenshot frame */
+      .shot {
+        margin: 0;
+        border-radius: calc(var(--radius) * 2.2);
+        border: 1px solid var(--border);
+        background: var(--card);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .shot img {
+        filter: var(--shot-filter);
+      }
+      .shot-bar {
+        display: flex;
+        gap: 0.4rem;
+        padding: 0.65rem 0.85rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--sidebar);
+      }
+      .shot-bar span {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: var(--chart-5);
+        opacity: 0.7;
+      }
+      figcaption {
+        font-size: 0.9rem;
+        color: var(--muted-foreground);
+        padding: 0.7rem 1rem;
+        border-top: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      /* Sections */
+      section {
+        padding: clamp(4rem, 9vw, 7rem) 0;
+      }
+      .band {
+        background: var(--sidebar);
+        border-block: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+      }
+      .section-head {
+        max-width: 44rem;
+        margin-bottom: 2.5rem;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: clamp(2rem, 5vw, 4.5rem);
+        align-items: center;
+      }
+      .split.reverse {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+      .split.reverse > :first-child {
+        order: 2;
+      }
+      .checks {
+        list-style: none;
+        padding: 0;
+        margin: 1.5rem 0 0;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .checks li {
+        display: grid;
+        grid-template-columns: 1.4rem 1fr;
+        gap: 0.6rem;
+      }
+      .checks li::before {
+        content: "";
+        width: 0.6rem;
+        height: 0.6rem;
+        margin: 0.55em 0 0 0.3rem;
+        border-radius: 50%;
+        background: var(--primary);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+      }
+      .checks strong {
+        font-weight: 600;
+      }
+
+      /* Learning modes tabs */
+      .tabs {
+        display: grid;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+        gap: clamp(1.5rem, 4vw, 3rem);
+        align-items: start;
+      }
+      .tablist {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .tab {
+        text-align: left;
+        font: inherit;
+        color: var(--foreground);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius) * 2);
+        padding: 0.9rem 1.1rem;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .tab:hover {
+        background: var(--accent);
+      }
+      .tab[aria-selected="true"] {
+        background: var(--card);
+        border-color: var(--border);
+        box-shadow: var(--shadow);
+      }
+      .tab-title {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-weight: 600;
+      }
+      .tab-title::before {
+        content: "";
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--border);
+        flex: none;
+      }
+      .tab[aria-selected="true"] .tab-title::before {
+        background: var(--primary);
+      }
+      .tab-desc {
+        display: block;
+        font-size: 0.95rem;
+        color: var(--muted-foreground);
+        margin-top: 0.25rem;
+        padding-left: 1.1rem;
+      }
+      .tabpanel[hidden] {
+        display: none;
+      }
+      .modes-more {
+        margin-top: 1rem;
+        font-size: 0.95rem;
+        color: var(--muted-foreground);
+        padding-left: 1.1rem;
+      }
+
+      /* Cards */
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 2.2);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .card .shot {
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .card-body {
+        padding: 1.3rem 1.4rem 1.5rem;
+      }
+      .card-body p {
+        color: var(--muted-foreground);
+        margin: 0;
+        font-size: 0.98rem;
+      }
+      .card h3 {
+        margin-bottom: 0.4rem;
+      }
+      .mini-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-top: 2rem;
+      }
+      .mini {
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 2);
+        padding: 1.1rem 1.2rem;
+        background: var(--card);
+      }
+      .mini h3 {
+        font-size: 1rem;
+        margin-bottom: 0.3rem;
+      }
+      .mini p {
+        margin: 0;
+        font-size: 0.93rem;
+        color: var(--muted-foreground);
+      }
+
+      /* Install */
+      .install {
+        position: relative;
+        overflow: hidden;
+      }
+      .terminal {
+        background: var(--code-bg);
+        color: var(--code-fg);
+        border-radius: calc(var(--radius) * 2.2);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .terminal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.6rem 0.75rem 0.6rem 1rem;
+        border-bottom: 1px solid rgb(255 255 255 / 0.1);
+        font-size: 0.85rem;
+        opacity: 0.85;
+      }
+      .copy-btn {
+        font: inherit;
+        font-size: 0.85rem;
+        color: inherit;
+        background: rgb(255 255 255 / 0.08);
+        border: 1px solid rgb(255 255 255 / 0.15);
+        border-radius: var(--radius);
+        padding: 0.3rem 0.7rem;
+        cursor: pointer;
+      }
+      .copy-btn:hover {
+        background: rgb(255 255 255 / 0.16);
+      }
+      .terminal pre {
+        margin: 0;
+        padding: 1.2rem 1rem 1.3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.92rem;
+        line-height: 1.7;
+      }
+      .terminal .prompt {
+        color: #8fa8ff;
+        user-select: none;
+      }
+      .steps {
+        counter-reset: step;
+        list-style: none;
+        padding: 0;
+        margin: 1.75rem 0 0;
+        display: grid;
+        gap: 1rem;
+      }
+      .steps li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 2rem 1fr;
+        gap: 0.75rem;
+        align-items: start;
+      }
+      .steps li::before {
+        content: counter(step);
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .small {
+        font-size: 0.93rem;
+        color: var(--muted-foreground);
+      }
+
+      /* Open source */
+      .os-links {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .os-link {
+        display: block;
+        text-decoration: none;
+        color: var(--foreground);
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: calc(var(--radius) * 2);
+        padding: 1.2rem 1.3rem;
+        transition:
+          border-color 0.15s,
+          transform 0.15s;
+      }
+      .os-link:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+      }
+      .os-link strong {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+      }
+      .os-link span {
+        font-size: 0.93rem;
+        color: var(--muted-foreground);
+      }
+
+      /* Footer */
+      .site-footer {
+        border-top: 1px solid var(--border);
+        padding: 3rem 0 3.5rem;
+        font-size: 0.93rem;
+        color: var(--muted-foreground);
+      }
+      .footer-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.4rem;
+      }
+      .footer-links a {
+        color: var(--muted-foreground);
+        text-decoration: none;
+      }
+      .footer-links a:hover {
+        color: var(--foreground);
+        text-decoration: underline;
+      }
+
+      /* The hero constellation draws itself in once, as it does in the app. */
+      @media (prefers-reduced-motion: no-preference) {
+        .hero-mark circle {
+          animation: star-in 420ms ease-out backwards;
+          animation-delay: calc(var(--node) * 90ms);
+          transform-box: fill-box;
+          transform-origin: center;
+        }
+        .hero-mark line {
+          stroke-dasharray: 1;
+          animation: line-in 520ms ease-in-out backwards;
+          animation-delay: calc(450ms + var(--line) * 80ms);
+        }
+        @keyframes star-in {
+          from {
+            opacity: 0;
+            scale: 0.3;
+          }
+        }
+        @keyframes line-in {
+          from {
+            stroke-dashoffset: 1;
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .btn,
+        .os-link {
+          transition: none;
+        }
+      }
+
+      /* Narrow screens */
+      @media (max-width: 960px) {
+        .split,
+        .split.reverse,
+        .tabs {
+          grid-template-columns: 1fr;
+        }
+        .split.reverse > :first-child {
+          order: 0;
+        }
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .mini-grid,
+        .os-links {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .tablist {
+          grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+        }
+        .tab-desc {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        .nav {
+          display: none;
+        }
+        .header-actions {
+          margin-left: auto;
+        }
+        .grid-2,
+        .mini-grid,
+        .os-links {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="mark" viewBox="50 10 230 200">
+          <g fill="currentColor">
+            <circle cx="80" cy="125" r="16" />
+            <circle cx="150" cy="115" r="28" />
+            <circle cx="180" cy="35" r="18" />
+            <circle cx="250" cy="105" r="18" />
+            <circle cx="205" cy="190" r="18" />
+          </g>
+          <g stroke="currentColor" stroke-width="10" stroke-linecap="round">
+            <line x1="80" y1="125" x2="150" y2="115" />
+            <line x1="150" y1="115" x2="180" y2="35" />
+            <line x1="180" y1="35" x2="250" y2="105" />
+            <line x1="150" y1="115" x2="250" y2="105" />
+            <line x1="150" y1="115" x2="205" y2="190" />
+            <line x1="205" y1="190" x2="250" y2="105" />
+          </g>
+        </symbol>
+        <symbol id="i-github" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"
+          />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h14M8 7h8M8 11h6"
+          />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M5 12h14m-6-6 6 6-6 6"
+          />
+        </symbol>
+        <symbol id="i-terminal" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m5 8 4 4-4 4m7 0h7"
+          />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="Asterism home">
+          <svg aria-hidden="true"><use href="#mark" /></svg>
+          Asterism
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#learning">Learning</a>
+          <a href="#study">Study</a>
+          <a href="#classes">Classes</a>
+          <a href="#self-host">Self-hosting</a>
+          <a href="#install">Install</a>
+        </nav>
+        <div class="header-actions">
+          <a
+            class="icon-btn"
+            href="https://github.com/dbracewell/Asterism/blob/main/docs/guide/README.md"
+            aria-label="User guide"
+            title="User guide"
+          >
+            <svg aria-hidden="true"><use href="#i-book" /></svg>
+          </a>
+          <a class="icon-btn" href="https://github.com/dbracewell/Asterism" aria-label="Asterism on GitHub" title="GitHub">
+            <svg aria-hidden="true"><use href="#i-github" /></svg>
+          </a>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark">
+            <svg class="theme-light-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+              />
+            </svg>
+            <svg class="theme-dark-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                />
+              </g>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <div class="hero" id="top">
+        <svg class="hero-sky" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="currentColor">
+            <circle cx="90" cy="120" r="5" />
+            <circle cx="200" cy="70" r="8" />
+            <circle cx="260" cy="190" r="5" />
+            <circle cx="140" cy="300" r="4" />
+            <circle cx="980" cy="90" r="6" />
+            <circle cx="1080" cy="170" r="9" />
+            <circle cx="1130" cy="60" r="4" />
+            <circle cx="1010" cy="300" r="5" />
+          </g>
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="90" y1="120" x2="200" y2="70" />
+            <line x1="200" y1="70" x2="260" y2="190" />
+            <line x1="260" y1="190" x2="140" y2="300" />
+            <line x1="980" y1="90" x2="1080" y2="170" />
+            <line x1="1080" y1="170" x2="1130" y2="60" />
+            <line x1="1080" y1="170" x2="1010" y2="300" />
+          </g>
+        </svg>
+        <div class="wrap hero-inner">
+          <svg class="hero-mark" viewBox="50 10 230 200" aria-hidden="true">
+            <g fill="currentColor">
+              <circle style="--node: 0" cx="80" cy="125" r="16" />
+              <circle style="--node: 1" cx="150" cy="115" r="28" />
+              <circle style="--node: 2" cx="180" cy="35" r="18" />
+              <circle style="--node: 3" cx="250" cy="105" r="18" />
+              <circle style="--node: 4" cx="205" cy="190" r="18" />
+            </g>
+            <g stroke="currentColor" stroke-width="10" stroke-linecap="round">
+              <line style="--line: 0" pathLength="1" x1="80" y1="125" x2="150" y2="115" />
+              <line style="--line: 1" pathLength="1" x1="150" y1="115" x2="180" y2="35" />
+              <line style="--line: 2" pathLength="1" x1="180" y1="35" x2="250" y2="105" />
+              <line style="--line: 3" pathLength="1" x1="150" y1="115" x2="250" y2="105" />
+              <line style="--line: 4" pathLength="1" x1="150" y1="115" x2="205" y2="190" />
+              <line style="--line: 5" pathLength="1" x1="205" y1="190" x2="250" y2="105" />
+            </g>
+          </svg>
+          <span class="eyebrow">Open source · Self-hosted · Apache 2.0</span>
+          <h1>An AI assistant built for learning</h1>
+          <p class="lede">
+            A school, a class or a team runs Asterism on their own server, connects the language models they
+            choose, and gets a chat workspace built to help people learn rather than just hand them answers.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="#install">
+              <svg aria-hidden="true"><use href="#i-terminal" /></svg>
+              Install in one command
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/dbracewell/Asterism">
+              <svg aria-hidden="true"><use href="#i-github" /></svg>
+              View on GitHub
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/dbracewell/Asterism/blob/main/docs/guide/README.md">
+              <svg aria-hidden="true"><use href="#i-book" /></svg>
+              Read the user guide
+            </a>
+          </div>
+          <p class="hero-note">Runs on your own server. Free to use, change and share.</p>
+        </div>
+        <div class="wrap hero-shot">
+          <figure class="shot">
+            <div class="shot-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+            <img
+              src="assets/images/chat-sources.webp"
+              width="1600"
+              height="1000"
+              alt="The Asterism chat workspace: in the Biology 101 project, an answer about the light-dependent reactions that cites four of the student's own files."
+            />
+          </figure>
+        </div>
+      </div>
+
+      <!-- Learning modes -->
+      <section id="learning" class="band">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow">Learn, not just get answers</span>
+            <h2>Learning modes change how the assistant helps</h2>
+            <p class="lede">
+              Pick a mode for a chat, and Asterism coaches instead of answering outright. Educators can choose which
+              modes a course allows.
+            </p>
+          </div>
+
+          <div class="tabs" data-tabs>
+            <div class="tablist" role="tablist" aria-label="Learning modes">
+              <button class="tab" role="tab" id="tab-tutor" aria-controls="panel-tutor" aria-selected="true">
+                <span class="tab-title">Tutor</span>
+                <span class="tab-desc">Guides with questions, and gives stronger hints only when you ask.</span>
+              </button>
+              <button class="tab" role="tab" id="tab-explain" aria-controls="panel-explain" aria-selected="false" tabindex="-1">
+                <span class="tab-title">Explain-back</span>
+                <span class="tab-desc">You explain it; Asterism checks what you got right and what's missing.</span>
+              </button>
+              <button class="tab" role="tab" id="tab-review" aria-controls="panel-review" aria-selected="false" tabindex="-1">
+                <span class="tab-title">Review my work</span>
+                <span class="tab-desc">Comments on your attempt and points to the next step.</span>
+              </button>
+              <button class="tab" role="tab" id="tab-spot" aria-controls="panel-spot" aria-selected="false" tabindex="-1">
+                <span class="tab-title">Spot the error</span>
+                <span class="tab-desc">Hides a deliberate mistake in the answer for you to find.</span>
+              </button>
+              <button class="tab" role="tab" id="tab-draft" aria-controls="panel-draft" aria-selected="false" tabindex="-1">
+                <span class="tab-title">Draft feedback</span>
+                <span class="tab-desc">Assesses writing against a rubric, criterion by criterion.</span>
+              </button>
+              <p class="modes-more">
+                And <strong>Research assistant</strong>, which helps with sources and outlines but writes no prose.
+              </p>
+            </div>
+
+            <div>
+              <figure class="shot tabpanel" role="tabpanel" id="panel-tutor" aria-labelledby="tab-tutor">
+                <img
+                  src="assets/images/tutor-nudge.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Tutor mode: asked how photosynthesis works, Asterism asks what a plant takes in, then gives a nudge when the student asks for one."
+                />
+              </figure>
+              <figure class="shot tabpanel" role="tabpanel" id="panel-explain" aria-labelledby="tab-explain" hidden>
+                <img
+                  src="assets/images/mode-explain-back.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Explain-back mode: the student's explanation of photosynthesis, with what they got right, what was missing or wrong, and follow-up questions."
+                />
+              </figure>
+              <figure class="shot tabpanel" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden>
+                <img
+                  src="assets/images/mode-review.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Review my work mode: feedback on a student's answer that names the first thing to look at and the next step, without giving the solution."
+                />
+              </figure>
+              <figure class="shot tabpanel" role="tabpanel" id="panel-spot" aria-labelledby="tab-spot" hidden>
+                <img
+                  src="assets/images/mode-spot-the-error.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Spot the error mode: an explanation of cellular respiration with one deliberate error, and an exercise to select or type the wrong words."
+                />
+              </figure>
+              <figure class="shot tabpanel" role="tabpanel" id="panel-draft" aria-labelledby="tab-draft" hidden>
+                <img
+                  src="assets/images/mode-draft-feedback.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Draft feedback mode: a lab report assessed against a rubric, with a level and a next step for each criterion and an overall comment."
+                />
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Own material -->
+      <section id="material">
+        <div class="wrap split">
+          <div>
+            <span class="eyebrow">Work from your own material</span>
+            <h2>Answers that cite your files</h2>
+            <p class="lede">
+              Upload notes, PDFs, documents and images to one library and group them in projects. Asterism answers
+              from them and shows exactly which passages it used.
+            </p>
+            <ul class="checks">
+              <li><span><strong>Cited sources.</strong> Answers number the passages they used, so you can open each one.</span></li>
+              <li><span><strong>Check an answer.</strong> Ask Asterism to check an answer's claims against your files.</span></li>
+              <li><span><strong>Projects.</strong> Keep a subject's files, chats, study material and goal in one place.</span></li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="assets/images/chat-source-preview.webp"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              alt="Hovering a numbered source shows the exact passage from chloroplast-handout.pdf that the answer used."
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- Study -->
+      <section id="study" class="band">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow">Study</span>
+            <h2>Turn a project's files into practice</h2>
+            <p class="lede">
+              Flashcards with spaced-repetition review, practice quizzes with feedback, summaries and exam study
+              plans, all drawn from the files you study from. Then follow your progress.
+            </p>
+          </div>
+          <div class="grid-2">
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/study-deck.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="A flashcard deck called Photosynthesis, with four cards due for review and a button to draft more cards from the project's files."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Flashcards that come back when you need them</h3>
+                <p>Draft a deck from your files, edit it, and review the cards that are due.</p>
+              </div>
+            </article>
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/quiz-results.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Quiz results: 3 of 4 points, with each answer marked correct or not, an explanation and the source file it came from."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Quizzes that explain themselves</h3>
+                <p>Each answer comes with an explanation and the source it came from, so a wrong answer teaches too.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Classes -->
+      <section id="classes">
+        <div class="wrap split reverse">
+          <div>
+            <span class="eyebrow">Run a class</span>
+            <h2>Courses that students make their own</h2>
+            <p class="lede">
+              Educators invite students and publish a course that each student gets their own copy of. Publish a
+              new version when the course changes.
+            </p>
+            <ul class="checks">
+              <li>
+                <span><strong>Set the learning modes.</strong> Limit a course to the modes that fit, for example Tutor and Explain-back only.</span>
+              </li>
+              <li>
+                <span><strong>See where the class struggles.</strong> Topics the class finds hard, from flashcard and quiz totals students choose to share.</span>
+              </li>
+              <li>
+                <span><strong>Private by design.</strong> Educators never see a student's chats, answers or individual results.</span>
+              </li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="assets/images/class-mode-policy.webp"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              alt="A class page with published course versions, a learning mode policy allowing Tutor, Explain-back, Review my work and Spot the error, and a Where the class struggles section."
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- More -->
+      <section id="more" class="band">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow">Shape your assistant</span>
+            <h2>Everything you expect from a chat workspace, and more</h2>
+            <p class="lede">
+              Write instructions for your main agent, add sub-agents with their own models and tools, and save skills,
+              prompt templates and rubrics.
+            </p>
+          </div>
+          <div class="grid-3">
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/chat-compare-answers.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Two models' answers to the same question side by side, with a button to find where they disagree."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Compare models</h3>
+                <p>Ask two or three models at once, see where they disagree, and continue from the answer you prefer.</p>
+              </div>
+            </article>
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/chat-canvas.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="A lab report outline open in the canvas beside the chat, with versions and an editor."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>A canvas for long work</h3>
+                <p>Documents and code live beside the chat. Every saved version is kept, and you can download it.</p>
+              </div>
+            </article>
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/chat-diagram.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="A diagram of photosynthesis drawn in the chat, showing light, water and carbon dioxide going in and glucose and oxygen coming out."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Diagrams and images</h3>
+                <p>Ask for a diagram and it's drawn in the chat. Image generation creates pictures when an admin turns it on.</p>
+              </div>
+            </article>
+          </div>
+          <div class="mini-grid">
+            <div class="mini">
+              <h3>Branch without losing anything</h3>
+              <p>Edit a message or try again; every branch of the conversation stays.</p>
+            </div>
+            <div class="mini">
+              <h3>Replies keep going</h3>
+              <p>Close the tab mid-answer and the reply is there when you come back.</p>
+            </div>
+            <div class="mini">
+              <h3>Sub-agents and skills</h3>
+              <p>Delegate to agents with their own models and tools, and teach your assistant with skills.</p>
+            </div>
+            <div class="mini">
+              <h3>Team packs</h3>
+              <p>Share sub-agents, skills, templates, rubrics and project settings as one file. Never your files or chats.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Self-host -->
+      <section id="self-host">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow">Run it for a group</span>
+            <h2>Your server, your models, your rules</h2>
+            <p class="lede">
+              One container with one storage volume. Connect OpenAI or any OpenAI-compatible server, including models
+              you run yourself, and decide who gets what.
+            </p>
+          </div>
+          <div class="grid-3">
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/setup-connect-provider.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="The setup walkthrough's step for adding a model provider: pick a service, give a base URL and API key, and discover its models."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Guided setup</h3>
+                <p>Create the administrator, connect a provider and pick models, in a few steps on first start.</p>
+              </div>
+            </article>
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/admin-groups.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Admin settings for groups: Admin, Educator and Student, each with the models and tools it may use and a usage budget."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Groups and access</h3>
+                <p>Manage accounts and groups, and choose which models and tools each group may use.</p>
+              </div>
+            </article>
+            <article class="card">
+              <figure class="shot">
+                <img
+                  src="assets/images/admin-usage.webp"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="Admin usage page: tokens and estimated cost by group, user and model for a date range."
+                />
+              </figure>
+              <div class="card-body">
+                <h3>Usage, cost and budgets</h3>
+                <p>See tokens and estimated cost by group, user and model, and set daily or monthly budgets.</p>
+              </div>
+            </article>
+          </div>
+          <div class="mini-grid">
+            <div class="mini">
+              <h3>Backups while it runs</h3>
+              <p>Back up and restore without taking Asterism down.</p>
+            </div>
+            <div class="mini">
+              <h3>Signed images</h3>
+              <p>Every published image is signed, with build provenance and an SBOM you can verify.</p>
+            </div>
+            <div class="mini">
+              <h3>Your data stays put</h3>
+              <p>Files, chats and accounts are stored on your server. Only what a chat sends to a model reaches the provider you chose.</p>
+            </div>
+            <div class="mini">
+              <h3>amd64 and arm64</h3>
+              <p>One published image for both, under 1&nbsp;GB to download.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install -->
+      <section id="install" class="band install">
+        <div class="wrap split">
+          <div>
+            <span class="eyebrow">Quick start</span>
+            <h2>Install in one command</h2>
+            <p class="lede">
+              You need Docker with Compose and an API key for OpenAI or an OpenAI-compatible server. No checkout
+              needed.
+            </p>
+            <ol class="steps">
+              <li><span>The script installs the newest release into <code>./asterism</code> and checks its download.</span></li>
+              <li><span>It asks for the address people will open (press Enter for <code>http://localhost:3000</code>), writes the configuration and its secrets, and prints the admin passphrase.</span></li>
+              <li><span>It starts Asterism and waits until it's healthy. Open the address and follow the setup.</span></li>
+            </ol>
+            <p class="small" style="margin-top: 1.5rem">
+              Running it for real users, behind HTTPS with backups? Follow the
+              <a href="https://github.com/dbracewell/Asterism/blob/main/docs/deployment.md">deployment guide</a>.
+              Prefer to read the script first? See
+              <a href="https://github.com/dbracewell/Asterism/blob/main/docs/deployment.md#one-command-install">one-command install</a>.
+            </p>
+          </div>
+          <div class="terminal">
+            <div class="terminal-head">
+              <span>Terminal</span>
+              <button class="copy-btn" type="button" data-copy="install-cmd">Copy</button>
+            </div>
+            <pre><code><span class="prompt">$ </span><span id="install-cmd">curl -fsSL https://github.com/dbracewell/Asterism/releases/latest/download/install.sh | bash</span></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Open source -->
+      <section id="open-source">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow">Open source</span>
+            <h2>Built in the open</h2>
+            <p class="lede">
+              Asterism is licensed under the Apache License 2.0. Use it, change it and share it. Questions, ideas
+              and contributions are welcome.
+            </p>
+          </div>
+          <div class="os-links">
+            <a class="os-link" href="https://github.com/dbracewell/Asterism">
+              <strong>GitHub <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow" /></svg></strong>
+              <span>Code, releases and issues.</span>
+            </a>
+            <a class="os-link" href="https://github.com/dbracewell/Asterism/blob/main/docs/guide/README.md">
+              <strong>User guide <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow" /></svg></strong>
+              <span>For students, educators and administrators.</span>
+            </a>
+            <a class="os-link" href="https://github.com/dbracewell/Asterism/discussions">
+              <strong>Discussions <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow" /></svg></strong>
+              <span>Ask a question or share an idea.</span>
+            </a>
+            <a class="os-link" href="https://github.com/dbracewell/Asterism/blob/main/ROADMAP.md">
+              <strong>Roadmap <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow" /></svg></strong>
+              <span>Where Asterism is heading next.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <a class="brand" href="#top">
+            <svg aria-hidden="true"><use href="#mark" /></svg>
+            Asterism
+          </a>
+          <p style="margin-top: 0.75rem">© 2026 David Bracewell. Licensed under Apache 2.0.</p>
+        </div>
+        <nav class="footer-links" aria-label="Project links">
+          <a href="https://github.com/dbracewell/Asterism">GitHub</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/docs/guide/README.md">User guide</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/docs/deployment.md">Deployment guide</a>
+          <a href="https://github.com/dbracewell/Asterism/releases">Releases</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/ROADMAP.md">Roadmap</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/dbracewell/Asterism/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      // Theme toggle: follows the system until the visitor picks one.
+      (function () {
+        var root = document.documentElement;
+        var button = document.getElementById("theme-toggle");
+        var media = window.matchMedia("(prefers-color-scheme: dark)");
+        function current() {
+          return root.dataset.theme || (media.matches ? "dark" : "light");
+        }
+        function label() {
+          button.setAttribute("aria-label", current() === "dark" ? "Switch to light mode" : "Switch to dark mode");
+        }
+        button.addEventListener("click", function () {
+          var next = current() === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem("asterism-site-theme", next);
+          } catch (e) {}
+          label();
+        });
+        media.addEventListener("change", label);
+        label();
+      })();
+
+      // Learning-mode tabs, with arrow-key navigation.
+      document.querySelectorAll("[data-tabs]").forEach(function (container) {
+        var tabs = Array.prototype.slice.call(container.querySelectorAll('[role="tab"]'));
+        function select(tab) {
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.setAttribute("aria-selected", String(on));
+            t.tabIndex = on ? 0 : -1;
+            document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+          });
+        }
+        tabs.forEach(function (tab, i) {
+          tab.addEventListener("click", function () {
+            select(tab);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var next = null;
+            if (event.key === "ArrowDown" || event.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+            if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+            if (event.key === "Home") next = tabs[0];
+            if (event.key === "End") next = tabs[tabs.length - 1];
+            if (next) {
+              event.preventDefault();
+              select(next);
+              next.focus();
+            }
+          });
+        });
+      });
+
+      // Copy the install command.
+      document.querySelectorAll("[data-copy]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var text = document.getElementById(button.dataset.copy).textContent;
+          navigator.clipboard.writeText(text).then(function () {
+            button.textContent = "Copied";
+            setTimeout(function () {
+              button.textContent = "Copy";
+            }, 1800);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
